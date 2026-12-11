@@ -85,7 +85,7 @@
     <ClCompile Include="Themis.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Renderer\Renderer.vcxproj">
+    <ProjectReference Include="..\VulkanRenderer\VulkanRenderer.vcxproj">
       <Project>{8887c0b0-5b26-4f39-b123-802885e7b7d3}</Project>
     </ProjectReference>
   </ItemGroup>

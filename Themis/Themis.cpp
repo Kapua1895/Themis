@@ -9,7 +9,14 @@
 #include <stdexcept>
 #include <vector>
 
+#include "../VulkanRenderer/Application.h"
+
 int main()
 {
+    Application* app = new Application();
+
+    app->SetUp(1000, 400);
+    app->Run();
+
     return EXIT_SUCCESS;
 }
