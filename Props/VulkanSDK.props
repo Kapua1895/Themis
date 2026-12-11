@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Gemeinsames Property Sheet für Vulkan SDK und GLM.
+
+  Nutzt die Umgebungsvariable VULKAN_SDK, die der SDK-Installer setzt
+  (z. B. C:\VulkanSDK\1.4.363.1). Ein SDK-Update braucht also keine Projektänderung.
+
+  - Vulkan-Header: $(VULKAN_SDK)\Include\vulkan
+  - GLM (header-only): $(VULKAN_SDK)\Include\glm
+  - vulkan-1.lib: wird beim Linken von Exe/DLL eingebunden (Static Libs ignorieren das).
+-->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ImportGroup Label="PropertySheets" />
+  <PropertyGroup Label="UserMacros" />
+  <!--
+    Fallback: Läuft Visual Studio mit einer alten Umgebung (vor der SDK-Installation gestartet,
+    z. B. aus dem Visual Studio Installer heraus), fehlt VULKAN_SDK. Dann den Wert direkt
+    aus der Registry lesen, wo Windows die Umgebungsvariablen speichert.
+  -->
+  <PropertyGroup>
+    <VULKAN_SDK Condition="'$(VULKAN_SDK)' == ''">$([MSBuild]::GetRegistryValue('HKEY_CURRENT_USER\Environment', 'VULKAN_SDK'))</VULKAN_SDK>
+    <VULKAN_SDK Condition="'$(VULKAN_SDK)' == ''">$([MSBuild]::GetRegistryValue('HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'VULKAN_SDK'))</VULKAN_SDK>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(VULKAN_SDK)\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- Vulkan nutzt einen Tiefenbereich von 0..1 (OpenGL: -1..1). Muss in allen Projekten gleich sein. -->
+      <PreprocessorDefinitions>GLM_FORCE_DEPTH_ZERO_TO_ONE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(VULKAN_SDK)\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>vulkan-1.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <Target Name="CheckVulkanSdk" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(VULKAN_SDK)' == ''" Text="VULKAN_SDK ist nicht gesetzt. Vulkan SDK installieren und Visual Studio danach neu starten." />
+    <Error Condition="'$(VULKAN_SDK)' != '' And !Exists('$(VULKAN_SDK)\Include\vulkan\vulkan.h')" Text="Vulkan SDK nicht gefunden unter '$(VULKAN_SDK)'." />
+  </Target>
+</Project>

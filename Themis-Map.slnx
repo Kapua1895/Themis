@@ -1,7 +1,7 @@
 <Solution>
   <Configurations>
     <Platform Name="x64" />
-    <Platform Name="x86" />
   </Configurations>
-  <Project Path="Themis/Themis.vcxproj" />
+  <Project Path="Renderer/Renderer.vcxproj" Id="8887c0b0-5b26-4f39-b123-802885e7b7d3" />
+  <Project Path="Themis/Themis.vcxproj" Id="ca7e36bd-6416-49eb-a909-4d8a9edd51be" />
 </Solution>
