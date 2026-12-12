@@ -43,7 +43,8 @@ namespace Utils {
 	{
 		if (a != VK_SUCCESS)
 		{
-			throw std::invalid_argument(message);
+			
+			throw std::invalid_argument(message += a);
 		}
 	}
 
