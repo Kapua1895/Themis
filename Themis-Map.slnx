@@ -1,7 +1,8 @@
 <Solution>
   <Configurations>
     <Platform Name="x64" />
-    <Platform Name="x86" />
   </Configurations>
-  <Project Path="Themis/Themis.vcxproj" />
+  <Project Path="Themis/Themis.vcxproj" Id="ca7e36bd-6416-49eb-a909-4d8a9edd51be" />
+  <Project Path="Utils/Utils.vcxproj" Id="a603bd4a-b1dc-485a-bd98-c03c0801e77b" />
+  <Project Path="VulkanRenderer/VulkanRenderer.vcxproj" Id="8887c0b0-5b26-4f39-b123-802885e7b7d3" />
 </Solution>

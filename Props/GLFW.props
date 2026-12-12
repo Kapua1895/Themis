@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Property Sheet für GLFW (Fenster, Eingabe, Vulkan-Surface).
+
+  GLFW 3.5.1, offizielle vorkompilierte Windows-64-Bit-Libs (lib-vc2026), statisch gelinkt.
+  Liegt im Repo unter External\glfw, braucht also keine Installation.
+
+  - Header: External\glfw\include\GLFW
+  - glfw3.lib: wird beim Linken von Exe/DLL eingebunden (Static Libs ignorieren das).
+-->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ImportGroup Label="PropertySheets" />
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <GlfwDir>$(MSBuildThisFileDirectory)..\External\glfw\</GlfwDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(GlfwDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(GlfwDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>glfw3.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <!--
+    glfw3.lib ist mit der Release-CRT (/MD) gebaut, Debug-Builds nutzen die Debug-CRT (/MDd).
+    Ohne das hier warnt der Linker mit LNK4098. GLFW ist reines C, daher ist das Ausblenden unproblematisch.
+  -->
+  <ItemDefinitionGroup Condition="'$(UseDebugLibraries)' == 'true'">
+    <Link>
+      <IgnoreSpecificDefaultLibraries>MSVCRT;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>
