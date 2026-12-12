@@ -9,14 +9,22 @@
 #include <stdexcept>
 #include <vector>
 
+
 #include "../VulkanRenderer/VulkanRenderer.hpp"
+#include "../Utils/include/Utils/Format.hpp"
 
 int main()
 {
-    VulkanRenderer app = VulkanRenderer(1300, 700);
+	VulkanRenderer app(1300, 700);
 
-    app.Run();
-    
+	try {
+		app.Run();
+	}
+	catch (const std::exception& e) {
+		std::cerr << Utils::Colorize(e.what(), Utils::Color::BrightYellow) << std::endl;
+		// TODO, create error window, later
+		return EXIT_FAILURE;
+	};
 
-    return EXIT_SUCCESS;
+	return EXIT_SUCCESS;
 }

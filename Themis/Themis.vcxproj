@@ -40,11 +40,13 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="..\Props\VulkanSDK.props" />
     <Import Project="..\Props\GLFW.props" />
+    <Import Project="..\Props\Utils.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="..\Props\VulkanSDK.props" />
     <Import Project="..\Props\GLFW.props" />
+    <Import Project="..\Props\Utils.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -85,6 +87,9 @@
     <ClCompile Include="Themis.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Utils\Utils.vcxproj">
+      <Project>{a603bd4a-b1dc-485a-bd98-c03c0801e77b}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\VulkanRenderer\VulkanRenderer.vcxproj">
       <Project>{8887c0b0-5b26-4f39-b123-802885e7b7d3}</Project>
     </ProjectReference>
