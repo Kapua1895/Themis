@@ -9,14 +9,14 @@
 #include <stdexcept>
 #include <vector>
 
-#include "../VulkanRenderer/Application.h"
+#include "../VulkanRenderer/VulkanRenderer.hpp"
 
 int main()
 {
-    Application* app = new Application();
+    VulkanRenderer app = VulkanRenderer(1300, 700);
 
-    app->SetUp(1000, 400);
-    app->Run();
+    app.Run();
+    
 
     return EXIT_SUCCESS;
 }

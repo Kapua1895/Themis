@@ -2,7 +2,7 @@
 #include <GLFW/glfw3.h>
 #include <cstdint> 
 
-class Application
+class VulkanRenderer
 {
 private:
 	uint16_t m_WindowSizeX, m_WindowSizeY;
@@ -10,8 +10,8 @@ private:
 	GLFWwindow* m_Window;
 
 public:
-	Application();
-	~Application();
+	VulkanRenderer(const uint16_t windowX, const uint16_t windowY);
+	~VulkanRenderer();
 	void Run();
 	void InitWindow();
 	void MainLoop();

@@ -1,33 +1,27 @@
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
-#include "Application.h"
+#include "VulkanRenderer.hpp"
 
 
 
-Application::Application()
+VulkanRenderer::VulkanRenderer(const uint16_t windowX, const uint16_t windowY) : m_WindowSizeX(windowX), m_WindowSizeY(windowY)
 {
 
 }
 
-Application::~Application()
+VulkanRenderer::~VulkanRenderer()
 {
 
 }
 
-void Application::Run()
+void VulkanRenderer::Run()
 {
 	InitWindow();
 	MainLoop();
 	CleanUp();
 }
 
-void Application::SetUp(const uint16_t windowX, const uint16_t windowY)
-{
-	m_WindowSizeX = windowX;
-	m_WindowSizeY = windowY;
-}
-
-void Application::InitWindow()
+void VulkanRenderer::InitWindow()
 {
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -38,7 +32,7 @@ void Application::InitWindow()
 
 }
 
-void Application::MainLoop()
+void VulkanRenderer::MainLoop()
 {
 	while (!shouldClose && !glfwWindowShouldClose(m_Window))
 	{
@@ -47,7 +41,7 @@ void Application::MainLoop()
 	}
 }
 
-void Application::CleanUp()
+void VulkanRenderer::CleanUp()
 {
 	glfwDestroyWindow(m_Window);
 	glfwTerminate();
