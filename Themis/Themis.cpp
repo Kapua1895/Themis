@@ -10,21 +10,22 @@
 #include <vector>
 
 
-#include "../VulkanRenderer/VulkanRenderer.hpp"
-#include "../Utils/include/Utils/Format.hpp"
+#include <VulkanRenderer.hpp>
+#include <Utils/Format.hpp>
 
 int main()
 {
-	VulkanRenderer app(1300, 700);
+	VulkanRenderer app{};
 
 	try {
+		app.AddWindow("Themis", 1300, 700);
 		app.Run();
 	}
 	catch (const std::exception& e) {
-		std::cerr << Utils::Colorize(e.what(), Utils::Color::BrightYellow) << std::endl;
+		std::cerr << Utils::Colorize(e.what(), Utils::Color::BrightRed) << std::endl;
 		// TODO, create error window, later
 		return EXIT_FAILURE;
-	};
+	}
 
 	return EXIT_SUCCESS;
 }
