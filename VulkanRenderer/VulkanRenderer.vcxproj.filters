@@ -1,16 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Filter spiegeln exakt die echten Ordner auf der Festplatte. -->
   <ItemGroup>
     <Filter Include="include">
       <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="include\VulkanRenderer">
+      <UniqueIdentifier>{2D7C9E41-8B3A-4F6E-A1D5-7C2B9E4F3A10}</UniqueIdentifier>
     </Filter>
     <Filter Include="src">
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
     <Filter Include="src\core">
       <UniqueIdentifier>{6B1E3C2A-5D4F-4E8B-9A7C-1F2E3D4C5B6A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\vulkan">
+      <UniqueIdentifier>{ef5e53a5-fffb-4ca8-8616-3e6370b75d9b}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -20,13 +25,19 @@
     <ClCompile Include="src\core\Window.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
+    <ClCompile Include="src\vulkan\VulkanContext.cpp">
+      <Filter>src\vulkan</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\VulkanRenderer.hpp">
-      <Filter>include</Filter>
+    <ClInclude Include="include\VulkanRenderer\VulkanRenderer.hpp">
+      <Filter>include\VulkanRenderer</Filter>
     </ClInclude>
-    <ClInclude Include="include\Window.hpp">
-      <Filter>include</Filter>
+    <ClInclude Include="include\VulkanRenderer\Window.hpp">
+      <Filter>include\VulkanRenderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\vulkan\VulkanContext.hpp">
+      <Filter>src\vulkan</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

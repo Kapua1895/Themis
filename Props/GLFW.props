@@ -7,6 +7,9 @@
 
   - Header: External\glfw\include\GLFW
   - glfw3.lib: wird beim Linken von Exe/DLL eingebunden (Static Libs ignorieren das).
+  - GLFW_INCLUDE_VULKAN: glfw3.h bindet automatisch vulkan.h ein und deklariert
+    glfwCreateWindowSurface & Co. Als Projekt-Define gilt es in JEDER .cpp, egal
+    in welcher Reihenfolge die Header eingebunden werden.
 -->
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ImportGroup Label="PropertySheets" />
@@ -17,6 +20,7 @@
   <ItemDefinitionGroup>
     <ClCompile>
       <AdditionalIncludeDirectories>$(GlfwDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>GLFW_INCLUDE_VULKAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>$(GlfwDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>

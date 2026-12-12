@@ -1,25 +1,19 @@
-#include <vulkan/vulkan.h>
-
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-
-#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
-#include <vector>
 
-
-#include <VulkanRenderer.hpp>
+#include <VulkanRenderer/VulkanRenderer.hpp>
 #include <Utils/Format.hpp>
 
 int main()
 {
-	VulkanRenderer app{};
 
 	try {
+
+		VulkanRenderer app{};
 		app.AddWindow("Themis", 1300, 700);
 		app.Run();
+
 	}
 	catch (const std::exception& e) {
 		std::cerr << Utils::Colorize(e.what(), Utils::Color::BrightRed) << std::endl;

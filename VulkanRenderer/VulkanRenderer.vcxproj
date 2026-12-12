@@ -13,10 +13,12 @@
   <ItemGroup>
     <ClCompile Include="src\core\VulkanRenderer.cpp" />
     <ClCompile Include="src\core\Window.cpp" />
+    <ClCompile Include="src\vulkan\VulkanContext.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include\VulkanRenderer.hpp" />
-    <ClInclude Include="include\Window.hpp" />
+    <ClInclude Include="include\VulkanRenderer\VulkanRenderer.hpp" />
+    <ClInclude Include="include\VulkanRenderer\Window.hpp" />
+    <ClInclude Include="src\vulkan\VulkanContext.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Utils\Utils.vcxproj">
@@ -71,6 +73,7 @@
       <PreprocessorDefinitions>_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -82,6 +85,7 @@
       <PreprocessorDefinitions>NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -1,6 +1,5 @@
-#define GLFW_INCLUDE_VULKAN
+#include <VulkanRenderer/VulkanRenderer.hpp>
 #include <GLFW/glfw3.h>
-#include <VulkanRenderer.hpp>
 #include <stdexcept>
 #include <memory>
 #include <Utils/Utils.hpp>
@@ -20,9 +19,7 @@ VulkanRenderer::~VulkanRenderer()
 
 void VulkanRenderer::Run()
 {
-	// Fallback if method is called without a window creation before
-	
-	Utils::VerifyNot(m_Windows.size(), 0, "[RENDER] [WINDOW] : Please create a new window using VulkanRenderer.hpp before calling Run()");
+	Utils::VerifyNot(m_Windows.size(), 0, "[RENDER] [WINDOW] : Please create a new window using AddWindow() before calling Run()");
 
 	MainLoop();
 	CleanUp();

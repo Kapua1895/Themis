@@ -27,6 +27,9 @@ public:
 
 	~Window();
 
+	/**
+	@return Returns the GLFWwindow instance of this object
+	*/
 	inline GLFWwindow* GetWindow() const
 	{
 		return m_Window;

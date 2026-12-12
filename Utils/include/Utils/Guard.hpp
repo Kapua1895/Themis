@@ -30,7 +30,7 @@ namespace Utils {
 	 @throws std::invalid_argument if the values do match
 	*/
 	template<typename T, typename U>
-	void VerifyNot(const T& a, const U& b, const char* message = "[UNKNOWN] : Values from 2 types didn't match. No error message given.")
+	void VerifyNot(const T& a, const U& b, const char* message = "[UNKNOWN] : Values from 2 types did match. No error message given.")
 	{
 		if (a == b)
 		{
