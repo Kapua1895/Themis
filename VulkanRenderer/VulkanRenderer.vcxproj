@@ -13,12 +13,12 @@
   <ItemGroup>
     <ClCompile Include="src\core\VulkanRenderer.cpp" />
     <ClCompile Include="src\core\Window.cpp" />
-    <ClCompile Include="src\vulkan\VulkanContext.cpp" />
+    <ClCompile Include="src\vk\VulkanContext.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\VulkanRenderer\VulkanRenderer.hpp" />
     <ClInclude Include="include\VulkanRenderer\Window.hpp" />
-    <ClInclude Include="src\vulkan\VulkanContext.hpp" />
+    <ClInclude Include="src\vk\VulkanContext.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Utils\Utils.vcxproj">
@@ -72,7 +72,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp20</LanguageStandard>
+      <LanguageStandard>stdcpp23</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>
@@ -84,7 +84,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp20</LanguageStandard>
+      <LanguageStandard>stdcpp23</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir)src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemDefinitionGroup>

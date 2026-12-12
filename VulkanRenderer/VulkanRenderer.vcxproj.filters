@@ -25,7 +25,7 @@
     <ClCompile Include="src\core\Window.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
-    <ClCompile Include="src\vulkan\VulkanContext.cpp">
+    <ClCompile Include="src\vk\VulkanContext.cpp">
       <Filter>src\vulkan</Filter>
     </ClCompile>
   </ItemGroup>
@@ -36,8 +36,6 @@
     <ClInclude Include="include\VulkanRenderer\Window.hpp">
       <Filter>include\VulkanRenderer</Filter>
     </ClInclude>
-    <ClInclude Include="src\vulkan\VulkanContext.hpp">
-      <Filter>src\vulkan</Filter>
-    </ClInclude>
+    <ClInclude Include="src\vk\VulkanContext.hpp" />
   </ItemGroup>
 </Project>

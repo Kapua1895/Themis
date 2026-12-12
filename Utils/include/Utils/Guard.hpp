@@ -38,4 +38,13 @@ namespace Utils {
 		}
 	}
 
+	template<typename T>
+	void VerifyVk(const T& a, const char* message = "[VULKAN] : Return param was not VK_SUCCESS.")
+	{
+		if (a != VK_SUCCESS)
+		{
+			throw std::invalid_argument(message);
+		}
+	}
+
 }

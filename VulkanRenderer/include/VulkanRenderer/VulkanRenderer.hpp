@@ -4,6 +4,7 @@
 #include <vector>
 #include "Window.hpp"
 #include <memory>
+#include "../../src/vk/VulkanContext.hpp"
 
 class VulkanRenderer
 {
@@ -11,6 +12,8 @@ private:
 	
 	std::vector<std::unique_ptr<Window>> m_Windows{};
 	bool shouldTerminate = false;
+	
+	std::unique_ptr<VulkanContext> m_VulkanContext = nullptr;
 
 private:
 
