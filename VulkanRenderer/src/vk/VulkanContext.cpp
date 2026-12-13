@@ -2,6 +2,31 @@
 #include <Utils/Utils.hpp>
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <cstring>
+
+VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
+	VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+	VkDebugUtilsMessageTypeFlagsEXT messageType,
+	const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
+	void* pUserData)
+{
+	switch (messageSeverity)
+	{
+	case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
+		Utils::Info(pCallbackData->pMessage);
+		break;
+	case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
+		Utils::Warn(pCallbackData->pMessage);
+		break;
+	case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:
+		Utils::Error(pCallbackData->pMessage);
+		break;
+	default:
+		break;
+	}
+
+	return VK_FALSE;
+}
 
 VulkanContext::VulkanContext()
 {
@@ -11,30 +36,51 @@ VulkanContext::VulkanContext()
 	applicationInfo.pEngineName = "Themis Engine";
 	applicationInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
 	applicationInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
-	applicationInfo.apiVersion = VK_MAKE_API_VERSION(1, 4, 0, 0);
+	applicationInfo.apiVersion = VK_API_VERSION_1_3;
+	
 	//  Enable validation layer only if we are in Debug mode
 #if _DEBUG
 	Utils::Verify(AddLayer(m_ValidationLayerName), true);
+	Utils::Verify(AddExtension(m_DebugExtensionName), true);
+
+	VkDebugUtilsMessengerCreateInfoEXT debugMessengerInfo{};
+	debugMessengerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+	debugMessengerInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+	debugMessengerInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+	debugMessengerInfo.pfnUserCallback = debugCallback;
+
 #endif
 
 	Utils::Verify(AddGLFWExtensions(), true);
 
 	VkInstanceCreateInfo instanceInfo{};
 	instanceInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+#if _DEBUG
+	instanceInfo.pNext = &debugMessengerInfo;
+#endif
 	instanceInfo.pApplicationInfo = &applicationInfo;
 	instanceInfo.enabledLayerCount = static_cast<uint32_t>(m_ActiveLayerNames.size());
 	instanceInfo.ppEnabledLayerNames = m_ActiveLayerNames.data();
 	instanceInfo.enabledExtensionCount = static_cast<uint32_t>(m_ActiveExtensionNames.size());
 	instanceInfo.ppEnabledExtensionNames = m_ActiveExtensionNames.data();
 
-	VkResult r = vkCreateInstance(&instanceInfo, nullptr, &m_VulkanInstance);
-	//Utils::VerifyVk(vkCreateInstance(&instanceInfo, nullptr, &m_VulkanInstance));
+	Utils::VerifyVk(vkCreateInstance(&instanceInfo, nullptr, &m_VulkanInstance));
+
+#if _DEBUG
+	auto func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_VulkanInstance, "vkCreateDebugUtilsMessengerEXT");
+	if (func != nullptr) {
+		func(m_VulkanInstance, &debugMessengerInfo, nullptr, &m_DebugMessenger);
+	}
+#endif
 
 }
 
+
+
 VulkanContext::~VulkanContext()
 {
-	vkDestroyInstance(m_VulkanInstance, nullptr);
+	vkDestroyDebugUtilsMessengerEXT(m_VulkanInstance, m_DebugMessenger, nullptr);
+	//vkDestroyInstance(m_VulkanInstance, nullptr);
 }
 
 bool VulkanContext::AddLayer(const std::string& targetLayerName)
@@ -52,7 +98,33 @@ bool VulkanContext::AddLayer(const std::string& targetLayerName)
 	{
 		if (property.layerName == targetLayerName && !std::ranges::contains(m_ActiveLayerNames, (const char*)property.layerName))
 		{
-			m_ActiveLayerNames.emplace_back(property.layerName);
+			char* copy = new char[VK_MAX_EXTENSION_NAME_SIZE];
+			strcpy_s(copy, VK_MAX_EXTENSION_NAME_SIZE, property.layerName);
+			m_ActiveLayerNames.emplace_back(copy);
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool VulkanContext::AddExtension(const std::string& targetExtensionName)
+{
+	uint32_t extensionCount = 0;
+
+	vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, nullptr);
+
+	std::vector<VkExtensionProperties> properties(extensionCount);
+
+	Utils::VerifyVk(vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, properties.data()));
+
+	for (VkExtensionProperties property : properties)
+	{
+		if (property.extensionName == targetExtensionName && !std::ranges::contains(m_ActiveLayerNames, (const char*)property.extensionName))
+		{
+			char* copy = new char[VK_MAX_EXTENSION_NAME_SIZE];
+			strcpy_s(copy, VK_MAX_EXTENSION_NAME_SIZE, property.extensionName);
+			m_ActiveExtensionNames.emplace_back(copy);
 			return true;
 		}
 	}
