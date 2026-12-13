@@ -6,7 +6,8 @@ void Window::CleanUp()
 	glfwDestroyWindow(m_Window);
 }
 
-Window::Window(const std::string& windowTitle, const uint16_t windowX, const uint16_t windowY) : m_WindowSizeX(windowX), m_WindowSizeY(windowY), m_WindowTitle(windowTitle)
+Window::Window(const std::string& windowTitle, const uint16_t windowX, const uint16_t windowY, VkInstance* vulkanInstance)
+	: m_WindowSizeX(windowX), m_WindowSizeY(windowY), m_WindowTitle(windowTitle), m_VulkanInstance(vulkanInstance)
 {
 	InitWindow();
 }
@@ -24,4 +25,9 @@ void Window::InitWindow()
 	m_Window = glfwCreateWindow(m_WindowSizeX, m_WindowSizeY, m_WindowTitle.c_str(), nullptr, nullptr);
 
 	Utils::VerifyNot(m_Window, nullptr, "[RENDER] [WINDOW] : Window instance was nullptr.");
+}
+
+void Window::CreateWindowSurface()
+{
+	Utils::VerifyVk(glfwCreateWindowSurface(*m_VulkanInstance, m_Window, nullptr, &m_Surface));
 }

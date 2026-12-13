@@ -13,6 +13,23 @@ private:
 	std::vector<const char*> m_ActiveLayerNames;
 	std::vector<const char*> m_ActiveExtensionNames;
 
+	// Physical device
+
+	/// <summary>
+	/// Used to store informations about available GPUs
+	/// </summary>
+	struct PhysicalDeviceWrapper {
+		VkPhysicalDevice physicalDevice;
+		VkPhysicalDeviceProperties deviceProperties;
+		VkPhysicalDeviceFeatures deviceFeatures;
+
+		bool operator==(const PhysicalDeviceWrapper& other) const {
+			return physicalDevice == other.physicalDevice;
+		}
+	};
+
+	std::vector<PhysicalDeviceWrapper> m_AllAvailablePhysicalDevices;
+	VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
 
 private:
 	/// <summary>
@@ -35,6 +52,7 @@ private:
 	/// </summary>
 	/// <returns>Returns always true</returns>
 	bool AddGLFWExtensions();
+	bool LoadPhysicalDevice();
 
 
 public:
@@ -48,5 +66,9 @@ public:
 	~VulkanContext();
 	VulkanContext(const VulkanContext&) = delete;
 	VulkanContext& operator=(const VulkanContext&) = delete;
+
+public:
+
+	VkInstance* GetVulkanInstance() { return &m_VulkanInstance; }
 
 };

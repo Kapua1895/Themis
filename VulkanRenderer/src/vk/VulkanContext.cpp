@@ -76,6 +76,10 @@ VulkanContext::VulkanContext()
 	}
 #endif
 
+	// Choose physical device
+	Utils::Verify(LoadPhysicalDevice(), true);
+
+	std::cout << "Aaa";
 }
 
 
@@ -84,8 +88,7 @@ VulkanContext::~VulkanContext()
 {
 #if _DEBUG
 	if (m_DebugMessenger != VK_NULL_HANDLE) {
-		auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(
-			m_VulkanInstance, "vkDestroyDebugUtilsMessengerEXT");
+		auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_VulkanInstance, "vkDestroyDebugUtilsMessengerEXT");
 
 		if (func != nullptr) {
 			func(m_VulkanInstance, m_DebugMessenger, nullptr);
@@ -154,6 +157,38 @@ bool VulkanContext::AddGLFWExtensions()
 
 	m_ActiveExtensionNames.insert(m_ActiveExtensionNames.end(), resultList, resultList + glfwExtensionCount);
 
+	return true;
+}
+
+// PHYSICAL DEVICE
+
+bool VulkanContext::LoadPhysicalDevice()
+{
+	uint32_t physicalDevicesCount = 0;
+	Utils::VerifyVk(vkEnumeratePhysicalDevices(m_VulkanInstance, &physicalDevicesCount, nullptr));
+
+	std::vector<VkPhysicalDevice> allDevices(physicalDevicesCount);
+	Utils::VerifyVk(vkEnumeratePhysicalDevices(m_VulkanInstance, &physicalDevicesCount, allDevices.data()));
+
+	for (const VkPhysicalDevice& device : allDevices)
+	{
+		VkPhysicalDeviceProperties deviceProperties;
+		vkGetPhysicalDeviceProperties(device, &deviceProperties);
+
+		VkPhysicalDeviceFeatures deviceFeatures;
+		vkGetPhysicalDeviceFeatures(device, &deviceFeatures);
+
+		PhysicalDeviceWrapper wrapper{
+			device,
+			deviceProperties,
+			deviceFeatures
+		};
+
+		if (!std::ranges::contains(m_AllAvailablePhysicalDevices, wrapper))
+		{
+			m_AllAvailablePhysicalDevices.push_back(wrapper);
+		}
+	}
 	return true;
 }
 
