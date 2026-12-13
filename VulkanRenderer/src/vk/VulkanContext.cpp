@@ -13,7 +13,10 @@ VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
 	switch (messageSeverity)
 	{
 	case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
-		Utils::Info(pCallbackData->pMessage);
+		if (messageType != VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT)
+		{
+			Utils::Info(pCallbackData->pMessage);
+		}
 		break;
 	case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
 		Utils::Warn(pCallbackData->pMessage);
@@ -79,8 +82,18 @@ VulkanContext::VulkanContext()
 
 VulkanContext::~VulkanContext()
 {
-	vkDestroyDebugUtilsMessengerEXT(m_VulkanInstance, m_DebugMessenger, nullptr);
-	//vkDestroyInstance(m_VulkanInstance, nullptr);
+#if _DEBUG
+	if (m_DebugMessenger != VK_NULL_HANDLE) {
+		auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(
+			m_VulkanInstance, "vkDestroyDebugUtilsMessengerEXT");
+
+		if (func != nullptr) {
+			func(m_VulkanInstance, m_DebugMessenger, nullptr);
+		}
+	}
+#endif
+
+	vkDestroyInstance(m_VulkanInstance, nullptr);
 }
 
 bool VulkanContext::AddLayer(const std::string& targetLayerName)
@@ -94,7 +107,7 @@ bool VulkanContext::AddLayer(const std::string& targetLayerName)
 
 	Utils::VerifyVk(vkEnumerateInstanceLayerProperties(&extensionCount, properties.data()));
 
-	for (VkLayerProperties property : properties)
+	for (const VkLayerProperties& property : properties)
 	{
 		if (property.layerName == targetLayerName && !std::ranges::contains(m_ActiveLayerNames, (const char*)property.layerName))
 		{
@@ -118,9 +131,9 @@ bool VulkanContext::AddExtension(const std::string& targetExtensionName)
 
 	Utils::VerifyVk(vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, properties.data()));
 
-	for (VkExtensionProperties property : properties)
+	for (const VkExtensionProperties& property : properties)
 	{
-		if (property.extensionName == targetExtensionName && !std::ranges::contains(m_ActiveLayerNames, (const char*)property.extensionName))
+		if (property.extensionName == targetExtensionName && !std::ranges::contains(m_ActiveExtensionNames, (const char*)property.extensionName))
 		{
 			char* copy = new char[VK_MAX_EXTENSION_NAME_SIZE];
 			strcpy_s(copy, VK_MAX_EXTENSION_NAME_SIZE, property.extensionName);
