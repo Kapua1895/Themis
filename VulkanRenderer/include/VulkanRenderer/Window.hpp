@@ -10,13 +10,13 @@ private:
 	const std::string m_WindowTitle = "";
 	GLFWwindow* m_Window = nullptr;
 
-	/**
-	@brief Initializes the main window and catches possible errors
-	*/
+	/// <summary>
+	/// Initializes the main window and catches possible errors
+	/// </summary>
 	void InitWindow();
-	/**
-	@brief Close the application correctly
-	*/
+	/// <summary>
+	/// Close the application correctly
+	/// </summary>
 	void CleanUp();
 
 public:
@@ -27,9 +27,10 @@ public:
 
 	~Window();
 
-	/**
-	@return Returns the GLFWwindow instance of this object
-	*/
+	/// <summary>
+	/// 
+	/// </summary>
+	/// <returns> Returns the GLFWwindow instance of this object </returns>
 	inline GLFWwindow* GetWindow() const
 	{
 		return m_Window;

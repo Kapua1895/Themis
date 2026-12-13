@@ -24,15 +24,15 @@ public:
 	VulkanRenderer();
 	~VulkanRenderer();
 
-	/**
-	@brief Starts the Vulkan renderer
-	*/
+	/// <summary>
+	/// Starts the Vulkan renderer
+	/// </summary>
 	void Run();
-	/**
-	@brief Creates and renders another window
-	@param windowTitle Title shown in the window
-	@param windowX Size of the x axis (left to right)
-	@param windowY Size of the y axix (top to bottom)
-	*/
+	/// <summary>
+	/// Creates and renders another window
+	/// </summary>
+	/// <param name="windowTitle">Title shown in the window</param>
+	/// <param name="windowX">Size of the x axis(left to right)</param>
+	/// <param name="windowY">Size of the y axix(top to bottom)</param>
 	void AddWindow(const char* windowTitle, uint16_t windowX, uint16_t windowY);
 };

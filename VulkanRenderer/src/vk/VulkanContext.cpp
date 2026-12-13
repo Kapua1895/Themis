@@ -125,7 +125,7 @@ bool VulkanContext::AddExtension(const std::string& targetExtensionName)
 {
 	uint32_t extensionCount = 0;
 
-	vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, nullptr);
+	Utils::VerifyVk(vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, nullptr));
 
 	std::vector<VkExtensionProperties> properties(extensionCount);
 
