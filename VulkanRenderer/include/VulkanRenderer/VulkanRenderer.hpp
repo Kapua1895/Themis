@@ -15,6 +15,7 @@ private:
 	
 	std::unique_ptr<VulkanContext> m_VulkanContext = nullptr;
 
+
 private:
 
 	void MainLoop();

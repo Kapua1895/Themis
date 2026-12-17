@@ -51,8 +51,8 @@ namespace Utils {
         stream << Colorize(message, color) << '\n';
     }
 
-    inline void Info(std::string_view message) { Print(message, Color::Cyan, std::cout); }
-    inline void Success(std::string_view message) { Print(message, Color::BrightGreen, std::cout); }
-    inline void Warn(std::string_view message) { Print(message, Color::BrightYellow, std::cerr); }
-    inline void Error(std::string_view message) { Print(message, Color::BrightRed, std::cerr); }
+    inline void Info(std::string_view message) { Print(std::string("[INFO] : ") += message, Color::Reset, std::cout); }
+    inline void Success(std::string_view message) { Print(std::string("[SUCCESS] : ") += message, Color::BrightGreen, std::cout); }
+    inline void Warn(std::string_view message) { Print(std::string("[WARNING] : ") += message, Color::BrightYellow, std::cerr); }
+    inline void Error(std::string_view message) { Print(std::string("[ERROR] : ") += message, Color::BrightRed, std::cerr); }
 }

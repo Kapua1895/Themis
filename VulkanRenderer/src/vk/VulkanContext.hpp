@@ -31,6 +31,9 @@ private:
 	std::vector<PhysicalDeviceWrapper> m_AllAvailablePhysicalDevices;
 	VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
 
+	// Logical Device
+	VkDevice m_LogicalDevice = VK_NULL_HANDLE;
+
 private:
 	/// <summary>
 	/// Add a layer to Vulkan (before creating the instance)
@@ -52,7 +55,7 @@ private:
 	/// </summary>
 	/// <returns>Returns always true</returns>
 	bool AddGLFWExtensions();
-	bool LoadPhysicalDevice();
+	bool LoadPhysicalDevice(const char* deviceName = nullptr);
 
 
 public:

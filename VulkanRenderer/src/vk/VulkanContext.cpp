@@ -79,7 +79,10 @@ VulkanContext::VulkanContext()
 	// Choose physical device
 	Utils::Verify(LoadPhysicalDevice(), true);
 
-	std::cout << "Aaa";
+	VkDeviceCreateInfo logicalDeviceInfo{};
+	logicalDeviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+	logicalDeviceInfo.
+
 }
 
 
@@ -162,7 +165,7 @@ bool VulkanContext::AddGLFWExtensions()
 
 // PHYSICAL DEVICE
 
-bool VulkanContext::LoadPhysicalDevice()
+bool VulkanContext::LoadPhysicalDevice(const char* deviceName )
 {
 	uint32_t physicalDevicesCount = 0;
 	Utils::VerifyVk(vkEnumeratePhysicalDevices(m_VulkanInstance, &physicalDevicesCount, nullptr));
@@ -170,6 +173,9 @@ bool VulkanContext::LoadPhysicalDevice()
 	std::vector<VkPhysicalDevice> allDevices(physicalDevicesCount);
 	Utils::VerifyVk(vkEnumeratePhysicalDevices(m_VulkanInstance, &physicalDevicesCount, allDevices.data()));
 
+	bool foundSuitableDevice = false;
+	VkPhysicalDevice bestPhyiscalDevice = VK_NULL_HANDLE;
+	uint64_t highestVram = 0;
 	for (const VkPhysicalDevice& device : allDevices)
 	{
 		VkPhysicalDeviceProperties deviceProperties;
@@ -188,8 +194,50 @@ bool VulkanContext::LoadPhysicalDevice()
 		{
 			m_AllAvailablePhysicalDevices.push_back(wrapper);
 		}
+
+		// Load default GPU if none is specified
+		if (deviceName == nullptr)
+		{
+			VkPhysicalDeviceMemoryProperties memoryProperties{};
+			
+			vkGetPhysicalDeviceMemoryProperties(device, &memoryProperties);
+
+			// Compare Vram size (usually more vram = better gpu)
+			if (memoryProperties.memoryHeaps->size > highestVram)
+			{ 
+				highestVram = memoryProperties.memoryHeaps->size;
+				// Check if GPU is discrete
+				if (deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
+				{
+					bestPhyiscalDevice = device;
+					foundSuitableDevice = true;
+				}
+			}
+		}
+		else if (strcmp(deviceProperties.deviceName, deviceName) == 0)
+		{
+			bestPhyiscalDevice = device;
+			foundSuitableDevice = true;
+		}
+		else
+		{
+			return false;
+		}
+
+		if (foundSuitableDevice)
+		{
+			Utils::Info(std::string("Selected Physical Device: ") + deviceProperties.deviceName);
+		}
 	}
+	// Fallback for integrated GPUs
+	if (foundSuitableDevice != true)
+	{
+		if (allDevices.empty() || allDevices[0] == VK_NULL_HANDLE) {
+			return false;
+		}
+		bestPhyiscalDevice = allDevices[0];
+		Utils::Info("Selected Physical Device: Integrated GPU.");
+	}
+	m_PhysicalDevice = bestPhyiscalDevice;
 	return true;
 }
-
-
