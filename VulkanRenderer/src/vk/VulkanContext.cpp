@@ -2,6 +2,7 @@
 #include <Utils/Utils.hpp>
 #include <GLFW/glfw3.h>
 #include <algorithm>
+#include <array>
 #include <cstring>
 
 VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
@@ -40,7 +41,7 @@ VulkanContext::VulkanContext()
 	applicationInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
 	applicationInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
 	applicationInfo.apiVersion = VK_API_VERSION_1_3;
-	
+
 	//  Enable validation layer only if we are in Debug mode
 #if _DEBUG
 	Utils::Verify(AddLayer(m_ValidationLayerName), true);
@@ -79,10 +80,17 @@ VulkanContext::VulkanContext()
 	// Choose physical device
 	Utils::Verify(LoadPhysicalDevice(), true);
 
+	std::vector<VkDeviceQueueCreateInfo> createQueuesInfo = GetAvailableQueuesInfo();
 	VkDeviceCreateInfo logicalDeviceInfo{};
 	logicalDeviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-	logicalDeviceInfo.
+	logicalDeviceInfo.pQueueCreateInfos = createQueuesInfo.data();
+	logicalDeviceInfo.queueCreateInfoCount = createQueuesInfo.size();
+	logicalDeviceInfo.enabledLayerCount = 0;
+	logicalDeviceInfo.ppEnabledLayerNames = NULL;
+	
+	Utils::VerifyVk(vkCreateDevice(m_PhysicalDevice, &logicalDeviceInfo, nullptr, &m_LogicalDevice));
 
+	//TODO finish
 }
 
 
@@ -165,7 +173,7 @@ bool VulkanContext::AddGLFWExtensions()
 
 // PHYSICAL DEVICE
 
-bool VulkanContext::LoadPhysicalDevice(const char* deviceName )
+bool VulkanContext::LoadPhysicalDevice(const char* deviceName)
 {
 	uint32_t physicalDevicesCount = 0;
 	Utils::VerifyVk(vkEnumeratePhysicalDevices(m_VulkanInstance, &physicalDevicesCount, nullptr));
@@ -199,12 +207,12 @@ bool VulkanContext::LoadPhysicalDevice(const char* deviceName )
 		if (deviceName == nullptr)
 		{
 			VkPhysicalDeviceMemoryProperties memoryProperties{};
-			
+
 			vkGetPhysicalDeviceMemoryProperties(device, &memoryProperties);
 
 			// Compare Vram size (usually more vram = better gpu)
 			if (memoryProperties.memoryHeaps->size > highestVram)
-			{ 
+			{
 				highestVram = memoryProperties.memoryHeaps->size;
 				// Check if GPU is discrete
 				if (deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
@@ -240,4 +248,34 @@ bool VulkanContext::LoadPhysicalDevice(const char* deviceName )
 	}
 	m_PhysicalDevice = bestPhyiscalDevice;
 	return true;
+}
+
+// Logical Device
+std::vector<VkDeviceQueueCreateInfo> VulkanContext::GetAvailableQueuesInfo()
+{
+	uint32_t queueFamilyPropertyCount = 0;
+	vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyPropertyCount, nullptr);
+
+	std::vector<VkQueueFamilyProperties> queueProperties(queueFamilyPropertyCount);
+	vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyPropertyCount, queueProperties.data());
+
+	std::vector<VkDeviceQueueCreateInfo> createInfos;
+	createInfos.reserve(queueFamilyPropertyCount);
+
+	std::vector<float>* priorities = new std::vector<float>(queueFamilyPropertyCount, 1.0f);
+
+	for (uint32_t i = 0; i< queueFamilyPropertyCount; i++)
+	{
+		VkDeviceQueueCreateInfo info{};
+		info.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+		info.queueCount = queueProperties[i].queueCount;
+		info.queueFamilyIndex = i;
+		info.flags = 0;
+		info.pQueuePriorities = priorities->data();
+
+		createInfos.push_back(info);
+	}
+	
+	// Temp
+	return createInfos;
 }

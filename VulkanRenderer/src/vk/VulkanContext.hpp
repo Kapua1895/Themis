@@ -56,6 +56,7 @@ private:
 	/// <returns>Returns always true</returns>
 	bool AddGLFWExtensions();
 	bool LoadPhysicalDevice(const char* deviceName = nullptr);
+	std::vector<VkDeviceQueueCreateInfo> GetAvailableQueuesInfo();
 
 
 public:
