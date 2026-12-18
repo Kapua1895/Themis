@@ -14,11 +14,13 @@
     <ClCompile Include="src\core\VulkanRenderer.cpp" />
     <ClCompile Include="src\core\Window.cpp" />
     <ClCompile Include="src\vk\VulkanContext.cpp" />
+    <ClCompile Include="src\vk\VulkanSwapchain.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\VulkanRenderer\VulkanRenderer.hpp" />
     <ClInclude Include="include\VulkanRenderer\Window.hpp" />
     <ClInclude Include="src\vk\VulkanContext.hpp" />
+    <ClInclude Include="src\vk\VulkanSwapchain.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Utils\Utils.vcxproj">

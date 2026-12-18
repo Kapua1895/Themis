@@ -106,5 +106,9 @@ public:
 	VulkanContext& operator=(const VulkanContext&) = delete;
 
 public:
-	VkInstance GetVulkanInstance() { return m_VulkanInstance; }
+	VkInstance GetVulkanInstance() const { return m_VulkanInstance; }
+	VkPhysicalDevice GetPhysicalDevice() const { return m_PhysicalDevice; }
+	VkDevice GetLogicalDevice() const { return m_LogicalDevice; }
+	FamilyIndices GetFamilyIndices() const { return m_FamilyIndices; }
+	Queues GetQueues() const { return m_Queues; }
 };

@@ -57,5 +57,5 @@ void VulkanRenderer::CleanUp()
 
 void VulkanRenderer::AddWindow(const char* windowTitle, uint16_t windowX, uint16_t windowY)
 {
-	m_Windows.emplace_back(std::make_unique<Window>(windowTitle, windowX, windowY, m_VulkanContext->GetVulkanInstance()));
+	m_Windows.emplace_back(std::make_unique<Window>(windowTitle, windowX, windowY, m_VulkanContext->GetVulkanInstance(), *m_VulkanContext));
 }
