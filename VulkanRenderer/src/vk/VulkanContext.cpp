@@ -98,6 +98,7 @@ VulkanContext::VulkanContext()
 
 VulkanContext::~VulkanContext()
 {
+	vkDestroyDevice(m_LogicalDevice, nullptr);
 #if _DEBUG
 	if (m_DebugMessenger != VK_NULL_HANDLE) {
 		auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_VulkanInstance, "vkDestroyDebugUtilsMessengerEXT");
@@ -107,7 +108,6 @@ VulkanContext::~VulkanContext()
 		}
 	}
 #endif
-
 	vkDestroyInstance(m_VulkanInstance, nullptr);
 }
 

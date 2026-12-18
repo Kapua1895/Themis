@@ -3,6 +3,7 @@
 
 void Window::CleanUp()
 {
+	vkDestroySurfaceKHR(*m_VulkanInstance, m_Surface, nullptr);
 	glfwDestroyWindow(m_Window);
 }
 
