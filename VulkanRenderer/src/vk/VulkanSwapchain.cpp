@@ -4,10 +4,14 @@
 
 VulkanSwapchain::VulkanSwapchain(const VkSurfaceKHR surface, VulkanContext& vulkanContext) : m_Surface(surface), m_VulkanContext(vulkanContext)
 {
+	m_Devices = Devices{};
+	m_Devices.physicalDevice = vulkanContext.GetPhysicalDevice();
+	m_Devices.logicalDevice = vulkanContext.GetLogicalDevice();
+
 	Utils::Verify(ValidateSurfaceSupport(), true);
 
 	Utils::Verify(CreateNewSwapchain(), true);
-
+	
 }
 
 bool VulkanSwapchain::CreateNewSwapchain(bool activateVSync)
@@ -48,6 +52,7 @@ bool VulkanSwapchain::CreateNewSwapchain(bool activateVSync)
 			break;
 		}
 	}
+	m_ImageFormat = chosenFormat.format;
 	// Set the requested or available present mode
 	VkPresentModeKHR chosenMode = VK_PRESENT_MODE_FIFO_KHR;
 	if (!activateVSync)
@@ -88,27 +93,95 @@ bool VulkanSwapchain::CreateNewSwapchain(bool activateVSync)
 	swapchainCreateInfo.clipped = VK_TRUE;
 	swapchainCreateInfo.oldSwapchain = oldSwapchain;
 
-	Utils::VerifyVk(vkCreateSwapchainKHR(m_VulkanContext.GetLogicalDevice(), &swapchainCreateInfo, nullptr, &m_Swapchain));
+	Utils::VerifyVk(vkCreateSwapchainKHR(m_Devices.logicalDevice, &swapchainCreateInfo, nullptr, &m_Swapchain));
 	// Destroy old instance
 	if (oldSwapchain != VK_NULL_HANDLE)
 	{
-		vkDestroySwapchainKHR(m_VulkanContext.GetLogicalDevice(), oldSwapchain, nullptr);
+		Utils::Verify(CleanUpSwapchain(oldSwapchain), true);
 	}
+
+	Utils::Verify(UpdateSwapchainImages(m_Swapchain), true);
+	Utils::Verify(CreateNewSwapchainImageViews(m_Swapchain), true);
+
+	Utils::Info("Created new Swapchain with " + std::to_string(m_SwapchainImages.size()) + " images.");
+	return true;
+}
+
+bool VulkanSwapchain::CreateNewSwapchainImageViews(VkSwapchainKHR swapchain)
+{
+	UpdateSwapchainImages(swapchain);
+
+	std::vector<VkImageView> views;
+	views.reserve(m_SwapchainImages.size());
+	for (VkImage image : m_SwapchainImages)
+	{
+		VkImageViewCreateInfo imageViewCreateInfo{};
+		imageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+		imageViewCreateInfo.flags = 0;
+		imageViewCreateInfo.image = image;
+		imageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+		imageViewCreateInfo.format = m_ImageFormat;
+		imageViewCreateInfo.components.a = VK_COMPONENT_SWIZZLE_IDENTITY;
+		imageViewCreateInfo.components.r = VK_COMPONENT_SWIZZLE_IDENTITY;
+		imageViewCreateInfo.components.g = VK_COMPONENT_SWIZZLE_IDENTITY;
+		imageViewCreateInfo.components.b = VK_COMPONENT_SWIZZLE_IDENTITY;
+		imageViewCreateInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		imageViewCreateInfo.subresourceRange.baseArrayLayer = 0;
+		imageViewCreateInfo.subresourceRange.baseMipLevel = 0;
+		imageViewCreateInfo.subresourceRange.layerCount = 1;
+		imageViewCreateInfo.subresourceRange.levelCount = 1;
+
+		VkImageView view;
+		vkCreateImageView(m_Devices.logicalDevice, &imageViewCreateInfo, nullptr, &view);
+		views.push_back(view);
+	}
+
+	m_SwapchainImageViews = views;
+	return true;
+}
+
+bool VulkanSwapchain::CleanUpSwapchain(VkSwapchainKHR swapchain)
+{
+	// Update the images to be destroyed
+	UpdateSwapchainImages(swapchain);
+
+	for (const VkImageView& imageView : m_SwapchainImageViews)
+	{
+		vkDestroyImageView(m_Devices.logicalDevice, imageView, nullptr);
+	}
+
+	vkDestroySwapchainKHR(m_Devices.logicalDevice, swapchain, nullptr);
 
 	return true;
 }
+
+bool VulkanSwapchain::UpdateSwapchainImages(VkSwapchainKHR swapchain)
+{
+	uint32_t imagesCount = 0;
+	Utils::VerifyVk(vkGetSwapchainImagesKHR(m_Devices.logicalDevice, swapchain, &imagesCount, nullptr));
+	std::vector<VkImage> images(imagesCount);
+	Utils::VerifyVk(vkGetSwapchainImagesKHR(m_Devices.logicalDevice, swapchain, &imagesCount, images.data()));
+
+	m_SwapchainImages = images;
+
+	return true;
+}
+
 
 bool VulkanSwapchain::ValidateSurfaceSupport()
 {
 
 	VkBool32 doesSupportSurface = VK_FALSE;
 	Utils::VerifyVk(vkGetPhysicalDeviceSurfaceSupportKHR(
-		m_VulkanContext.GetPhysicalDevice(),
+		m_Devices.physicalDevice,
 		static_cast<uint32_t>(m_VulkanContext.GetFamilyIndices().graphicsFamilyIndex),
 		m_Surface, &doesSupportSurface
 	));
 
-	Utils::Verify(doesSupportSurface, VK_TRUE, "Selected family does not support surface operations.");
+	if (doesSupportSurface != VK_TRUE)
+	{
+		throw new std::runtime_error("Selected family does not support surface operations.");
+	}
 	return true;
 }
 
@@ -116,7 +189,7 @@ bool VulkanSwapchain::ValidateSurfaceSupport()
 bool VulkanSwapchain::CreateSurfaceProperties()
 {
 	m_SurfaceProperties = SurfaceProperties{};
-	const VkPhysicalDevice device = m_VulkanContext.GetPhysicalDevice();
+	const VkPhysicalDevice device = m_Devices.physicalDevice;
 	Utils::VerifyVk(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, m_Surface, &m_SurfaceProperties.physicalDeviceCapabilities));
 
 	uint32_t surfaceFormatCount = 0;
@@ -136,5 +209,5 @@ bool VulkanSwapchain::CreateSurfaceProperties()
 
 VulkanSwapchain::~VulkanSwapchain()
 {
-	vkDestroySwapchainKHR(m_VulkanContext.GetLogicalDevice(), m_Swapchain, nullptr);
+	Utils::Verify(CleanUpSwapchain(m_Swapchain), true);
 };
