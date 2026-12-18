@@ -33,6 +33,7 @@ private:
 
 	// Logical Device
 	VkDevice m_LogicalDevice = VK_NULL_HANDLE;
+	std::vector<float> m_QueuePriorities;
 
 private:
 	/// <summary>

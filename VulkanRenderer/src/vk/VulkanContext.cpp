@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <set>
 
 VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
 	VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
@@ -84,7 +85,7 @@ VulkanContext::VulkanContext()
 	VkDeviceCreateInfo logicalDeviceInfo{};
 	logicalDeviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
 	logicalDeviceInfo.pQueueCreateInfos = createQueuesInfo.data();
-	logicalDeviceInfo.queueCreateInfoCount = createQueuesInfo.size();
+	logicalDeviceInfo.queueCreateInfoCount = static_cast<uint32_t>(createQueuesInfo.size());
 	logicalDeviceInfo.enabledLayerCount = 0;
 	logicalDeviceInfo.ppEnabledLayerNames = NULL;
 	
@@ -231,11 +232,6 @@ bool VulkanContext::LoadPhysicalDevice(const char* deviceName)
 		{
 			return false;
 		}
-
-		if (foundSuitableDevice)
-		{
-			Utils::Info(std::string("Selected Physical Device: ") + deviceProperties.deviceName);
-		}
 	}
 	// Fallback for integrated GPUs
 	if (foundSuitableDevice != true)
@@ -245,6 +241,10 @@ bool VulkanContext::LoadPhysicalDevice(const char* deviceName)
 		}
 		bestPhyiscalDevice = allDevices[0];
 		Utils::Info("Selected Physical Device: Integrated GPU.");
+	}
+	else
+	{
+		Utils::Info("Selected Physical Device.");
 	}
 	m_PhysicalDevice = bestPhyiscalDevice;
 	return true;
@@ -256,26 +256,61 @@ std::vector<VkDeviceQueueCreateInfo> VulkanContext::GetAvailableQueuesInfo()
 	uint32_t queueFamilyPropertyCount = 0;
 	vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyPropertyCount, nullptr);
 
-	std::vector<VkQueueFamilyProperties> queueProperties(queueFamilyPropertyCount);
-	vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyPropertyCount, queueProperties.data());
+	std::vector<VkQueueFamilyProperties> queueFamilies(queueFamilyPropertyCount);
+	vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyPropertyCount, queueFamilies.data());
+
+	// default values
+	int computeIndex = -1;
+	int graphicsIndex = -1;
+	int transferIndex = -1;
+
+	for (int i = 0; i < static_cast<int>(queueFamilyPropertyCount); i++)
+	{
+		const auto& flags = queueFamilies[i].queueFlags;
+
+		if ((flags & VK_QUEUE_GRAPHICS_BIT) && graphicsIndex == -1)
+			graphicsIndex = i;
+
+		// Try to get a dedicated compute queue
+		if ((flags & VK_QUEUE_COMPUTE_BIT) && !(flags & VK_QUEUE_GRAPHICS_BIT) && computeIndex == -1)
+			computeIndex = i;
+
+		// Try to get a dedicated transfer queue
+		if ((flags & VK_QUEUE_TRANSFER_BIT) && !(flags & VK_QUEUE_GRAPHICS_BIT) && !(flags & VK_QUEUE_COMPUTE_BIT) && transferIndex == -1)
+			transferIndex = i;
+	}
+
+	// Fallback
+	if (computeIndex == -1) { computeIndex = graphicsIndex; }
+	if (transferIndex == -1) { transferIndex = graphicsIndex; }
+
+	// Use a set to filter duplicates
+	std::set<int> uniqueFamilies = { graphicsIndex, computeIndex, transferIndex };
+
+
+	uint32_t maxQueues = 0;
+	for (int familyIndex : uniqueFamilies)
+	{
+		if (queueFamilies[familyIndex].queueCount > maxQueues)
+		{
+			maxQueues = queueFamilies[familyIndex].queueCount;
+		}
+	}
+	m_QueuePriorities.assign(maxQueues, 1.0f); // Save queuePriorities for future use
 
 	std::vector<VkDeviceQueueCreateInfo> createInfos;
-	createInfos.reserve(queueFamilyPropertyCount);
+	createInfos.reserve(uniqueFamilies.size());
 
-	std::vector<float>* priorities = new std::vector<float>(queueFamilyPropertyCount, 1.0f);
-
-	for (uint32_t i = 0; i< queueFamilyPropertyCount; i++)
+	for (int familyIndex : uniqueFamilies)
 	{
 		VkDeviceQueueCreateInfo info{};
 		info.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-		info.queueCount = queueProperties[i].queueCount;
-		info.queueFamilyIndex = i;
-		info.flags = 0;
-		info.pQueuePriorities = priorities->data();
+		info.queueFamilyIndex = static_cast<uint32_t>(familyIndex);
+		info.queueCount = queueFamilies[familyIndex].queueCount;
+		info.pQueuePriorities = m_QueuePriorities.data();
 
 		createInfos.push_back(info);
 	}
-	
-	// Temp
+
 	return createInfos;
 }
