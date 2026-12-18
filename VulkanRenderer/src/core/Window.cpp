@@ -3,11 +3,11 @@
 
 void Window::CleanUp()
 {
-	vkDestroySurfaceKHR(*m_VulkanInstance, m_Surface, nullptr);
+	vkDestroySurfaceKHR(m_VulkanInstance, m_Surface, nullptr);
 	glfwDestroyWindow(m_Window);
 }
 
-Window::Window(const std::string& windowTitle, const uint16_t windowX, const uint16_t windowY, VkInstance* vulkanInstance)
+Window::Window(const std::string& windowTitle, const uint16_t windowX, const uint16_t windowY, VkInstance vulkanInstance)
 	: m_WindowSizeX(windowX), m_WindowSizeY(windowY), m_WindowTitle(windowTitle), m_VulkanInstance(vulkanInstance)
 {
 	InitWindow();
@@ -31,5 +31,5 @@ void Window::InitWindow()
 
 void Window::CreateWindowSurface()
 {
-	Utils::VerifyVk(glfwCreateWindowSurface(*m_VulkanInstance, m_Window, nullptr, &m_Surface));
+	Utils::VerifyVk(glfwCreateWindowSurface(m_VulkanInstance, m_Window, nullptr, &m_Surface));
 }

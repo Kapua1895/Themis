@@ -43,6 +43,14 @@ private:
 	};
 	FamilyIndices m_FamilyIndices;
 
+	// Queues
+	struct Queues {
+		VkQueue graphicsQueue = VK_NULL_HANDLE;
+		VkQueue computeQueue = VK_NULL_HANDLE;
+		VkQueue transferQueue = VK_NULL_HANDLE;
+	};
+	Queues m_Queues;
+
 private:
 	/// <summary>
 	/// Add a layer to Vulkan (before creating the instance)
@@ -98,5 +106,5 @@ public:
 	VulkanContext& operator=(const VulkanContext&) = delete;
 
 public:
-	VkInstance* GetVulkanInstance() { return &m_VulkanInstance; }
+	VkInstance GetVulkanInstance() { return m_VulkanInstance; }
 };

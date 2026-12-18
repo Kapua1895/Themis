@@ -10,7 +10,7 @@ private:
 	const std::string m_WindowTitle = "";
 	GLFWwindow* m_Window = nullptr;
 	VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
-	VkInstance* m_VulkanInstance;
+	VkInstance m_VulkanInstance;
 
 	/// <summary>
 	/// Initializes the main window and catches possible errors
@@ -24,7 +24,7 @@ private:
 	void CreateWindowSurface();
 
 public:
-	Window(const std::string& windowTitle, const uint16_t windowX, const uint16_t windowY, VkInstance* vulkanInstance);
+	Window(const std::string& windowTitle, const uint16_t windowX, const uint16_t windowY, VkInstance vulkanInstance);
 	// Prevent copies
 	Window(const Window&) = delete;
 	Window& operator=(const Window&) = delete;

@@ -6,7 +6,7 @@
 #include <cstring>
 #include <set>
 
-VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
+static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
 	VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
 	VkDebugUtilsMessageTypeFlagsEXT messageType,
 	const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
@@ -17,14 +17,14 @@ VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
 	case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
 		if (messageType != VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT)
 		{
-			Utils::Info(pCallbackData->pMessage);
+			Utils::Info(std::string("[VULKAN_DEBUG] ") + pCallbackData->pMessage);
 		}
 		break;
 	case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
-		Utils::Warn(pCallbackData->pMessage);
+		Utils::Warn(std::string("[VULKAN_DEBUG] ") + pCallbackData->pMessage);
 		break;
 	case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:
-		Utils::Error(pCallbackData->pMessage);
+		Utils::Error(std::string("[VULKAN_DEBUG] ") + pCallbackData->pMessage);
 		break;
 	default:
 		break;
@@ -76,12 +76,17 @@ VulkanContext::VulkanContext()
 	if (func != nullptr) {
 		func(m_VulkanInstance, &debugMessengerInfo, nullptr, &m_DebugMessenger);
 	}
+	else
+	{
+		Utils::Warn("Failed to initialize Vulkan Callback function");
+	}
 #endif
 
 	// Choose physical device
 	Utils::Verify(LoadPhysicalDevice(), true);
+	// Add device extensions such as VK_KHR_SWAPCHAIN_EXTENSION_NAME
 	Utils::Verify(AddDeviceExtensions(), true);
-
+	// Creates info for available queues. Read the docs for more details
 	std::vector<VkDeviceQueueCreateInfo> createQueuesInfo = GetAvailableQueuesInfo();
 	VkDeviceCreateInfo logicalDeviceInfo{};
 	logicalDeviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
@@ -94,7 +99,19 @@ VulkanContext::VulkanContext()
 	
 	Utils::VerifyVk(vkCreateDevice(m_PhysicalDevice, &logicalDeviceInfo, nullptr, &m_LogicalDevice));
 
-	//TODO finish
+	// Get queues
+	m_Queues = Queues{};
+	vkGetDeviceQueue(m_LogicalDevice, m_FamilyIndices.graphicsFamilyIndex, 0, &m_Queues.graphicsQueue);
+	vkGetDeviceQueue(m_LogicalDevice, m_FamilyIndices.computeFamilyIndex, 0, &m_Queues.computeQueue);
+	vkGetDeviceQueue(m_LogicalDevice, m_FamilyIndices.transferFamilyIndex, 0, &m_Queues.transferQueue);
+
+	// Verify that each queue does exist
+	if (m_Queues.graphicsQueue == VK_NULL_HANDLE || m_Queues.computeQueue == VK_NULL_HANDLE || m_Queues.transferQueue == VK_NULL_HANDLE)
+	{
+		throw std::runtime_error("One or more vulkan queues are VK_NULL_HANDLE");
+	}
+
+	Utils::Info("Successfully intizialized Vulkan Instance, Physical Device, Logical Device and Queues.");
 }
 
 
@@ -102,6 +119,7 @@ VulkanContext::VulkanContext()
 VulkanContext::~VulkanContext()
 {
 	vkDestroyDevice(m_LogicalDevice, nullptr);
+	
 #if _DEBUG
 	if (m_DebugMessenger != VK_NULL_HANDLE) {
 		auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_VulkanInstance, "vkDestroyDebugUtilsMessengerEXT");
@@ -129,9 +147,7 @@ bool VulkanContext::AddLayer(const std::string& targetLayerName)
 	{
 		if (property.layerName == targetLayerName && !std::ranges::contains(m_ActiveLayerNames, (const char*)property.layerName))
 		{
-			char* copy = new char[VK_MAX_EXTENSION_NAME_SIZE];
-			strcpy_s(copy, VK_MAX_EXTENSION_NAME_SIZE, property.layerName);
-			m_ActiveLayerNames.emplace_back(copy);
+			m_ActiveLayerNames.emplace_back(targetLayerName.c_str());
 			return true;
 		}
 	}
@@ -153,9 +169,7 @@ bool VulkanContext::AddExtension(const std::string& targetExtensionName)
 	{
 		if (property.extensionName == targetExtensionName && !std::ranges::contains(m_ActiveExtensionNames, (const char*)property.extensionName))
 		{
-			char* copy = new char[VK_MAX_EXTENSION_NAME_SIZE];
-			strcpy_s(copy, VK_MAX_EXTENSION_NAME_SIZE, property.extensionName);
-			m_ActiveExtensionNames.emplace_back(copy);
+			m_ActiveExtensionNames.emplace_back(targetExtensionName.c_str());
 			return true;
 		}
 	}
@@ -233,26 +247,24 @@ bool VulkanContext::LoadPhysicalDevice(const char* deviceName)
 		}
 	}
 	// Fallback for integrated GPUs
-	if (foundSuitableDevice != true)
+	if (!foundSuitableDevice)
 	{
-		if (allDevices.empty() || allDevices[0] == VK_NULL_HANDLE) {
-			bestPhyiscalDevice = allDevices[0];
-			return false;
-		}
-		else
+		if (allDevices.empty())
 		{
-			if (deviceName != nullptr)
-			{
-				Utils::Error("No device found with name: " + std::string(deviceName));
-			}
-			else
-			{
-				Utils::Error("Could not find any suitable device");
-			}
+			Utils::Error("No Vulkan capable GPUs found");
 			return false;
 		}
+
+		if (deviceName != nullptr)
+		{
+			Utils::Error("No device found with name: " + std::string(deviceName));
+			return false;
+		}
+		bestPhyiscalDevice = allDevices[0];
 	}
+
 	m_PhysicalDevice = bestPhyiscalDevice;
+
 	// debug 
 	for (const PhysicalDeviceWrapper& wrapper : m_AllAvailablePhysicalDevices)
 	{
@@ -306,6 +318,8 @@ std::vector<VkDeviceQueueCreateInfo> VulkanContext::GetAvailableQueuesInfo()
 	if (indices.computeFamilyIndex == -1) { indices.computeFamilyIndex = indices.graphicsFamilyIndex; }
 	if (indices.transferFamilyIndex == -1) { indices.transferFamilyIndex = indices.graphicsFamilyIndex; }
 
+	Utils::VerifyNot(indices.graphicsFamilyIndex, -1, "No Queue Family supports Graphics");
+
 	// Use a set to filter duplicates
 	std::set<int> uniqueFamilies = { indices.graphicsFamilyIndex, indices.computeFamilyIndex, indices.transferFamilyIndex };
 
@@ -328,7 +342,7 @@ std::vector<VkDeviceQueueCreateInfo> VulkanContext::GetAvailableQueuesInfo()
 		VkDeviceQueueCreateInfo info{};
 		info.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
 		info.queueFamilyIndex = static_cast<uint32_t>(familyIndex);
-		info.queueCount = queueFamilies[familyIndex].queueCount;
+		info.queueCount = 1;
 		info.pQueuePriorities = m_QueuePriorities.data();
 
 		createInfos.push_back(info);
@@ -341,13 +355,13 @@ std::vector<VkDeviceQueueCreateInfo> VulkanContext::GetAvailableQueuesInfo()
 bool VulkanContext::AddDeviceExtensions()
 {
 	uint32_t deviceExtensionCount = 0;
-	vkEnumerateDeviceExtensionProperties(m_PhysicalDevice, nullptr, &deviceExtensionCount, nullptr);
+	Utils::VerifyVk(vkEnumerateDeviceExtensionProperties(m_PhysicalDevice, nullptr, &deviceExtensionCount, nullptr));
 
 	std::vector<VkExtensionProperties> deviceExtensions(deviceExtensionCount);
-	vkEnumerateDeviceExtensionProperties(m_PhysicalDevice, nullptr, &deviceExtensionCount, deviceExtensions.data());
+	Utils::VerifyVk(vkEnumerateDeviceExtensionProperties(m_PhysicalDevice, nullptr, &deviceExtensionCount, deviceExtensions.data()));
 
 
-	for (int i=0; i<m_RequiredDeviceExtensionNames.size(); i++)
+	for (size_t i=0; i<m_RequiredDeviceExtensionNames.size(); i++)
 	{
 		bool found = false;
 
