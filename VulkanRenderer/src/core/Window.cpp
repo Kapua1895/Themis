@@ -26,6 +26,7 @@ void Window::InitWindow()
 	m_Window = glfwCreateWindow(m_WindowSizeX, m_WindowSizeY, m_WindowTitle.c_str(), nullptr, nullptr);
 
 	Utils::VerifyNot(m_Window, nullptr, "[RENDER] [WINDOW] : Window instance was nullptr.");
+	CreateWindowSurface();
 }
 
 void Window::CreateWindowSurface()

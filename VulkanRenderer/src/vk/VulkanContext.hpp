@@ -15,9 +15,7 @@ private:
 
 	// Physical device
 
-	/// <summary>
 	/// Used to store informations about available GPUs
-	/// </summary>
 	struct PhysicalDeviceWrapper {
 		VkPhysicalDevice physicalDevice;
 		VkPhysicalDeviceProperties deviceProperties;
@@ -33,7 +31,17 @@ private:
 
 	// Logical Device
 	VkDevice m_LogicalDevice = VK_NULL_HANDLE;
+	std::vector<const char*> m_RequiredDeviceExtensionNames= {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
 	std::vector<float> m_QueuePriorities;
+	std::vector<const char*> m_ActiveDeviceExtensions;
+
+	/// Stores the indices of queue families
+	struct FamilyIndices {
+		int graphicsFamilyIndex = -1;
+		int computeFamilyIndex = -1;
+		int transferFamilyIndex = -1;
+	};
+	FamilyIndices m_FamilyIndices;
 
 private:
 	/// <summary>
@@ -56,8 +64,24 @@ private:
 	/// </summary>
 	/// <returns>Returns always true</returns>
 	bool AddGLFWExtensions();
+	/// <summary>
+	/// Loads a phyiscal device and updates m_AllAvailablePhysicalDevices
+	/// Auto chooses a device if called without a parameter
+	/// </summary>
+	/// <param name="deviceName">Must be the exact name of the device</param>
+	/// <returns></returns>
 	bool LoadPhysicalDevice(const char* deviceName = nullptr);
+	/// <summary>
+	/// Chooses the queue families and always trys to get 3 different families
+	/// Fallback if there are not enough supported families
+	/// </summary>
+	/// <returns>A vector of VkDeviceQueueCreateInfo containing informations about the chosen queues</returns>
 	std::vector<VkDeviceQueueCreateInfo> GetAvailableQueuesInfo();
+	/// <summary>
+	/// Loads every device extension (declared in m_RequiredDeviceExtensionNames) into m_ActiveDeviceExtensions
+	/// </summary>
+	/// <returns></returns>
+	bool AddDeviceExtensions();
 
 
 public:
@@ -69,11 +93,10 @@ public:
 	/// Cleans up every created VkInstance in order
 	/// </summary>
 	~VulkanContext();
+	
 	VulkanContext(const VulkanContext&) = delete;
 	VulkanContext& operator=(const VulkanContext&) = delete;
 
 public:
-
 	VkInstance* GetVulkanInstance() { return &m_VulkanInstance; }
-
 };

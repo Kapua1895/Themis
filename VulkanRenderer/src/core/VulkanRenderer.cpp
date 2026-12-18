@@ -9,12 +9,13 @@
 VulkanRenderer::VulkanRenderer()
 {
 	Utils::Verify(glfwInit(), GLFW_TRUE, "[RENDER] [WINDOW] : Failed to initialize GLFW.");
-	m_VulkanContext = std::move(std::make_unique<VulkanContext>());
+	m_VulkanContext = std::make_unique<VulkanContext>();
 }
 
 VulkanRenderer::~VulkanRenderer()
 {
 	m_Windows.clear();
+	m_VulkanContext.reset();
 	glfwTerminate();
 }
 

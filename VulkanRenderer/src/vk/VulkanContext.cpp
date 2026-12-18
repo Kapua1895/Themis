@@ -80,6 +80,7 @@ VulkanContext::VulkanContext()
 
 	// Choose physical device
 	Utils::Verify(LoadPhysicalDevice(), true);
+	Utils::Verify(AddDeviceExtensions(), true);
 
 	std::vector<VkDeviceQueueCreateInfo> createQueuesInfo = GetAvailableQueuesInfo();
 	VkDeviceCreateInfo logicalDeviceInfo{};
@@ -88,6 +89,8 @@ VulkanContext::VulkanContext()
 	logicalDeviceInfo.queueCreateInfoCount = static_cast<uint32_t>(createQueuesInfo.size());
 	logicalDeviceInfo.enabledLayerCount = 0;
 	logicalDeviceInfo.ppEnabledLayerNames = NULL;
+	logicalDeviceInfo.ppEnabledExtensionNames = m_ActiveDeviceExtensions.data();
+	logicalDeviceInfo.enabledExtensionCount = static_cast<uint32_t>(m_ActiveDeviceExtensions.size());
 	
 	Utils::VerifyVk(vkCreateDevice(m_PhysicalDevice, &logicalDeviceInfo, nullptr, &m_LogicalDevice));
 
@@ -211,13 +214,13 @@ bool VulkanContext::LoadPhysicalDevice(const char* deviceName)
 
 			vkGetPhysicalDeviceMemoryProperties(device, &memoryProperties);
 
-			// Compare Vram size (usually more vram = better gpu)
-			if (memoryProperties.memoryHeaps->size > highestVram)
+			// Check if the physical device is discret. (Dont check the Vram for integrated GPUs since it is using the Systems RAM)
+			if (deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
 			{
-				highestVram = memoryProperties.memoryHeaps->size;
-				// Check if GPU is discrete
-				if (deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
+				// Compare Vram size (usually more vram = better gpu)
+				if (memoryProperties.memoryHeaps->size > highestVram)
 				{
+					highestVram = memoryProperties.memoryHeaps->size;
 					bestPhyiscalDevice = device;
 					foundSuitableDevice = true;
 				}
@@ -228,25 +231,37 @@ bool VulkanContext::LoadPhysicalDevice(const char* deviceName)
 			bestPhyiscalDevice = device;
 			foundSuitableDevice = true;
 		}
-		else
-		{
-			return false;
-		}
 	}
 	// Fallback for integrated GPUs
 	if (foundSuitableDevice != true)
 	{
 		if (allDevices.empty() || allDevices[0] == VK_NULL_HANDLE) {
+			bestPhyiscalDevice = allDevices[0];
 			return false;
 		}
-		bestPhyiscalDevice = allDevices[0];
-		Utils::Info("Selected Physical Device: Integrated GPU.");
-	}
-	else
-	{
-		Utils::Info("Selected Physical Device.");
+		else
+		{
+			if (deviceName != nullptr)
+			{
+				Utils::Error("No device found with name: " + std::string(deviceName));
+			}
+			else
+			{
+				Utils::Error("Could not find any suitable device");
+			}
+			return false;
+		}
 	}
 	m_PhysicalDevice = bestPhyiscalDevice;
+	// debug 
+	for (const PhysicalDeviceWrapper& wrapper : m_AllAvailablePhysicalDevices)
+	{
+		if (wrapper.physicalDevice == bestPhyiscalDevice)
+		{
+			Utils::Info(std::string("Selected Physical Device: ") + wrapper.deviceProperties.deviceName);
+			break;
+		}
+	}
 	return true;
 }
 
@@ -260,32 +275,39 @@ std::vector<VkDeviceQueueCreateInfo> VulkanContext::GetAvailableQueuesInfo()
 	vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyPropertyCount, queueFamilies.data());
 
 	// default values
-	int computeIndex = -1;
-	int graphicsIndex = -1;
-	int transferIndex = -1;
+	FamilyIndices indices{};
 
 	for (int i = 0; i < static_cast<int>(queueFamilyPropertyCount); i++)
 	{
 		const auto& flags = queueFamilies[i].queueFlags;
 
-		if ((flags & VK_QUEUE_GRAPHICS_BIT) && graphicsIndex == -1)
-			graphicsIndex = i;
+		if ((flags & VK_QUEUE_GRAPHICS_BIT) && indices.graphicsFamilyIndex == -1)
+		{
+			if (glfwGetPhysicalDevicePresentationSupport(m_VulkanInstance, m_PhysicalDevice, i) == GLFW_TRUE)
+			{
+				indices.graphicsFamilyIndex = i;
+			}
+		}
 
 		// Try to get a dedicated compute queue
-		if ((flags & VK_QUEUE_COMPUTE_BIT) && !(flags & VK_QUEUE_GRAPHICS_BIT) && computeIndex == -1)
-			computeIndex = i;
+		if ((flags & VK_QUEUE_COMPUTE_BIT) && !(flags & VK_QUEUE_GRAPHICS_BIT) && indices.computeFamilyIndex == -1)
+		{
+			indices.computeFamilyIndex = i;
+		}
 
 		// Try to get a dedicated transfer queue
-		if ((flags & VK_QUEUE_TRANSFER_BIT) && !(flags & VK_QUEUE_GRAPHICS_BIT) && !(flags & VK_QUEUE_COMPUTE_BIT) && transferIndex == -1)
-			transferIndex = i;
+		if ((flags & VK_QUEUE_TRANSFER_BIT) && !(flags & VK_QUEUE_GRAPHICS_BIT) && !(flags & VK_QUEUE_COMPUTE_BIT) && indices.transferFamilyIndex == -1)
+		{
+			indices.transferFamilyIndex = i;
+		}
 	}
 
 	// Fallback
-	if (computeIndex == -1) { computeIndex = graphicsIndex; }
-	if (transferIndex == -1) { transferIndex = graphicsIndex; }
+	if (indices.computeFamilyIndex == -1) { indices.computeFamilyIndex = indices.graphicsFamilyIndex; }
+	if (indices.transferFamilyIndex == -1) { indices.transferFamilyIndex = indices.graphicsFamilyIndex; }
 
 	// Use a set to filter duplicates
-	std::set<int> uniqueFamilies = { graphicsIndex, computeIndex, transferIndex };
+	std::set<int> uniqueFamilies = { indices.graphicsFamilyIndex, indices.computeFamilyIndex, indices.transferFamilyIndex };
 
 
 	uint32_t maxQueues = 0;
@@ -311,6 +333,43 @@ std::vector<VkDeviceQueueCreateInfo> VulkanContext::GetAvailableQueuesInfo()
 
 		createInfos.push_back(info);
 	}
+	m_FamilyIndices = indices;
 
 	return createInfos;
+}
+
+bool VulkanContext::AddDeviceExtensions()
+{
+	uint32_t deviceExtensionCount = 0;
+	vkEnumerateDeviceExtensionProperties(m_PhysicalDevice, nullptr, &deviceExtensionCount, nullptr);
+
+	std::vector<VkExtensionProperties> deviceExtensions(deviceExtensionCount);
+	vkEnumerateDeviceExtensionProperties(m_PhysicalDevice, nullptr, &deviceExtensionCount, deviceExtensions.data());
+
+
+	for (int i=0; i<m_RequiredDeviceExtensionNames.size(); i++)
+	{
+		bool found = false;
+
+		for (const auto& ext : deviceExtensions)
+		{
+			if (strcmp(m_RequiredDeviceExtensionNames[i], ext.extensionName) == 0)
+			{
+				if (!std::ranges::contains(m_ActiveDeviceExtensions, m_RequiredDeviceExtensionNames[i]))
+				{
+					m_ActiveDeviceExtensions.push_back(m_RequiredDeviceExtensionNames[i]);
+				}
+				found = true;
+				break; 
+			}
+		}
+
+		if (!found)
+		{
+			Utils::Warn(std::string("No device extension matches required extension: ") + m_RequiredDeviceExtensionNames[i]);
+			return false;
+		}
+	}
+
+	return true;
 }
