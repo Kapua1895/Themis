@@ -29,7 +29,7 @@ void Window::InitWindow()
 	Utils::VerifyNot(m_Window, nullptr, "[RENDER] [WINDOW] : Window instance was nullptr.");
 
 	CreateWindowSurface();
-	m_SwapchainInstance = std::make_unique<VulkanSwapchain>(m_Surface, m_VulkanContext);
+	m_SwapchainInstance = std::make_unique<VulkanSwapchain>(m_Surface, m_VulkanContext, m_Window);
 }
 
 void Window::CreateWindowSurface()

@@ -2,7 +2,7 @@
 #include <Utils/Utils.hpp>
 #include <algorithm>
 
-VulkanSwapchain::VulkanSwapchain(const VkSurfaceKHR surface, VulkanContext& vulkanContext) : m_Surface(surface), m_VulkanContext(vulkanContext)
+VulkanSwapchain::VulkanSwapchain(const VkSurfaceKHR surface, VulkanContext& vulkanContext, GLFWwindow* window) : m_Surface(surface), m_VulkanContext(vulkanContext), m_Window(window)
 {
 	m_Devices = Devices{};
 	m_Devices.physicalDevice = vulkanContext.GetPhysicalDevice();
@@ -71,6 +71,17 @@ bool VulkanSwapchain::CreateNewSwapchain(bool activateVSync)
 		}
 	}
 
+	m_ImageExtent = m_SurfaceProperties.physicalDeviceCapabilities.currentExtent;
+	if (m_ImageExtent.width == UINT32_MAX || m_ImageExtent.height == UINT32_MAX)
+	{
+		int newWidth = 100;
+		int newHeight = 100;
+		glfwGetFramebufferSize(m_Window, &newWidth, &newHeight);
+
+		m_ImageExtent.width = static_cast<uint32_t>(newWidth);
+		m_ImageExtent.height = static_cast<uint32_t>(newHeight);
+	}
+	m_CurrentExtent = m_SurfaceProperties.physicalDeviceCapabilities.currentExtent;
 
 	// Create info for swapchain
 	VkSwapchainCreateInfoKHR swapchainCreateInfo{};
@@ -103,7 +114,7 @@ bool VulkanSwapchain::CreateNewSwapchain(bool activateVSync)
 	Utils::Verify(UpdateSwapchainImages(m_Swapchain), true);
 	Utils::Verify(CreateNewSwapchainImageViews(m_Swapchain), true);
 
-	Utils::Info("Created new Swapchain with " + std::to_string(m_SwapchainImages.size()) + " images.");
+	Utils::Info("Created new Swapchain with " + std::to_string(m_SwapchainImages.size()) + " images and size " + std::to_string(m_ImageExtent.width) + "x" + std::to_string(m_ImageExtent.height));
 	return true;
 }
 
@@ -131,8 +142,10 @@ bool VulkanSwapchain::CreateNewSwapchainImageViews(VkSwapchainKHR swapchain)
 		imageViewCreateInfo.subresourceRange.layerCount = 1;
 		imageViewCreateInfo.subresourceRange.levelCount = 1;
 
-		VkImageView view;
-		vkCreateImageView(m_Devices.logicalDevice, &imageViewCreateInfo, nullptr, &view);
+		VkImageView view = VK_NULL_HANDLE;
+		Utils::VerifyVk(vkCreateImageView(m_Devices.logicalDevice, &imageViewCreateInfo, nullptr, &view));
+
+		if (view == VK_NULL_HANDLE) { throw std::runtime_error("Could not create view"); }
 		views.push_back(view);
 	}
 
@@ -142,13 +155,11 @@ bool VulkanSwapchain::CreateNewSwapchainImageViews(VkSwapchainKHR swapchain)
 
 bool VulkanSwapchain::CleanUpSwapchain(VkSwapchainKHR swapchain)
 {
-	// Update the images to be destroyed
-	UpdateSwapchainImages(swapchain);
-
 	for (const VkImageView& imageView : m_SwapchainImageViews)
 	{
 		vkDestroyImageView(m_Devices.logicalDevice, imageView, nullptr);
 	}
+	m_SwapchainImageViews.clear();
 
 	vkDestroySwapchainKHR(m_Devices.logicalDevice, swapchain, nullptr);
 
@@ -180,7 +191,7 @@ bool VulkanSwapchain::ValidateSurfaceSupport()
 
 	if (doesSupportSurface != VK_TRUE)
 	{
-		throw new std::runtime_error("Selected family does not support surface operations.");
+		throw std::runtime_error("Selected family does not support surface operations.");
 	}
 	return true;
 }

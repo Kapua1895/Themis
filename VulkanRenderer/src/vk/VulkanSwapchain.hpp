@@ -1,4 +1,5 @@
 #pragma once
+#include <GLFW/glfw3.h>
 
 #include "VulkanContext.hpp"
 class VulkanSwapchain
@@ -7,6 +8,8 @@ private:
 	const VulkanContext& m_VulkanContext;
 	VkSurfaceKHR m_Surface;
 	VkSwapchainKHR m_Swapchain = VK_NULL_HANDLE;
+
+	GLFWwindow* m_Window;
 
 	struct Devices
 	{
@@ -28,6 +31,8 @@ private:
 	std::vector<VkImage> m_SwapchainImages;
 	std::vector<VkImageView> m_SwapchainImageViews;
 	VkFormat m_ImageFormat;
+	VkExtent2D m_ImageExtent;
+	VkExtent2D m_CurrentExtent;
 
 private:
 	/// <summary>
@@ -67,7 +72,7 @@ private:
 	bool CreateNewSwapchainImageViews(VkSwapchainKHR swapchain);
 
 public: 
-	VulkanSwapchain(const VkSurfaceKHR surface, VulkanContext& vulkanContext);
+	VulkanSwapchain(const VkSurfaceKHR surface, VulkanContext& vulkanContext, GLFWwindow* window);
 	~VulkanSwapchain();
 	
 };
