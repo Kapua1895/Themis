@@ -81,7 +81,7 @@ bool VulkanSwapchain::CreateNewSwapchain(bool activateVSync)
 		m_ImageExtent.width = static_cast<uint32_t>(newWidth);
 		m_ImageExtent.height = static_cast<uint32_t>(newHeight);
 	}
-	m_CurrentExtent = m_SurfaceProperties.physicalDeviceCapabilities.currentExtent;
+	m_CurrentExtent = m_ImageExtent;
 
 	// Create info for swapchain
 	VkSwapchainCreateInfoKHR swapchainCreateInfo{};
@@ -222,3 +222,4 @@ VulkanSwapchain::~VulkanSwapchain()
 {
 	Utils::Verify(CleanUpSwapchain(m_Swapchain), true);
 };
+

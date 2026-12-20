@@ -88,6 +88,8 @@ VulkanContext::VulkanContext()
 	Utils::Verify(AddDeviceExtensions(), true);
 	// Creates info for available queues. Read the docs for more details
 	std::vector<VkDeviceQueueCreateInfo> createQueuesInfo = GetAvailableQueuesInfo();
+
+
 	VkDeviceCreateInfo logicalDeviceInfo{};
 	logicalDeviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
 	logicalDeviceInfo.pQueueCreateInfos = createQueuesInfo.data();
@@ -96,6 +98,13 @@ VulkanContext::VulkanContext()
 	logicalDeviceInfo.ppEnabledLayerNames = NULL;
 	logicalDeviceInfo.ppEnabledExtensionNames = m_ActiveDeviceExtensions.data();
 	logicalDeviceInfo.enabledExtensionCount = static_cast<uint32_t>(m_ActiveDeviceExtensions.size());
+
+	// Add dynamic rendering and synchronization feature
+	VkPhysicalDeviceVulkan13Features features13{};
+	features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+	features13.dynamicRendering = VK_TRUE;
+	features13.synchronization2 = VK_TRUE;
+	logicalDeviceInfo.pNext = &features13;
 	
 	Utils::VerifyVk(vkCreateDevice(m_PhysicalDevice, &logicalDeviceInfo, nullptr, &m_LogicalDevice));
 
@@ -111,6 +120,8 @@ VulkanContext::VulkanContext()
 		throw std::runtime_error("One or more vulkan queues are VK_NULL_HANDLE");
 	}
 
+	InitializeCommandPool();
+
 	Utils::Info("Successfully intizialized Vulkan Instance, Physical Device, Logical Device and Queues.");
 }
 
@@ -118,6 +129,7 @@ VulkanContext::VulkanContext()
 
 VulkanContext::~VulkanContext()
 {
+	vkDestroyCommandPool(m_LogicalDevice, m_CommandPool, nullptr);
 	vkDestroyDevice(m_LogicalDevice, nullptr);
 	
 #if _DEBUG
@@ -385,5 +397,28 @@ bool VulkanContext::AddDeviceExtensions()
 		}
 	}
 
+	return true;
+}
+
+// Buffer
+bool VulkanContext::InitializeCommandPool()
+{
+	// If already initialized, return true
+	if (m_CommandPool != VK_NULL_HANDLE)
+	{
+		return true;
+	}
+	VkCommandPoolCreateInfo poolCreateInfo{};
+	poolCreateInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+	poolCreateInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+	poolCreateInfo.queueFamilyIndex = m_FamilyIndices.graphicsFamilyIndex;
+
+	Utils::VerifyVk(vkCreateCommandPool(m_LogicalDevice, &poolCreateInfo, nullptr, &m_CommandPool));
+
+	if (m_CommandPool == VK_NULL_HANDLE)
+	{
+		throw std::runtime_error("Error while creating command pool");
+		return false;
+	}
 	return true;
 }

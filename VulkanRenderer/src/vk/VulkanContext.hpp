@@ -51,6 +51,9 @@ private:
 	};
 	Queues m_Queues;
 
+	// Buffers
+	VkCommandPool m_CommandPool = VK_NULL_HANDLE;
+
 private:
 	/// <summary>
 	/// Add a layer to Vulkan (before creating the instance)
@@ -90,6 +93,12 @@ private:
 	/// </summary>
 	/// <returns></returns>
 	bool AddDeviceExtensions();
+	/// <summary>
+	/// Creates the command pool
+	/// </summary>
+	/// <returns></returns>
+	bool InitializeCommandPool();
+
 
 
 public:

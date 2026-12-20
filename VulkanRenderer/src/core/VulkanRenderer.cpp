@@ -37,6 +37,8 @@ void VulkanRenderer::MainLoop()
 		{
 			const auto& window = *it;
 
+			window->DrawFrame();
+
 			if (glfwWindowShouldClose(window->GetWindow()))
 			{
 				it = m_Windows.erase(it);

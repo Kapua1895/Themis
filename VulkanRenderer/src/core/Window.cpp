@@ -30,9 +30,15 @@ void Window::InitWindow()
 
 	CreateWindowSurface();
 	m_SwapchainInstance = std::make_unique<VulkanSwapchain>(m_Surface, m_VulkanContext, m_Window);
+	m_VulkanFrames = VulkanFrames();
 }
 
 void Window::CreateWindowSurface()
 {
 	Utils::VerifyVk(glfwCreateWindowSurface(m_VulkanInstance, m_Window, nullptr, &m_Surface));
+}
+
+void Window::DrawFrame()
+{
+
 }

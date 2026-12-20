@@ -29,6 +29,7 @@
       <Filter>src\vulkan</Filter>
     </ClCompile>
     <ClCompile Include="src\vk\VulkanSwapchain.cpp" />
+    <ClCompile Include="src\vk\VulkanFrames.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\VulkanRenderer\VulkanRenderer.hpp">
@@ -39,5 +40,6 @@
     </ClInclude>
     <ClInclude Include="src\vk\VulkanContext.hpp" />
     <ClInclude Include="src\vk\VulkanSwapchain.hpp" />
+    <ClInclude Include="src\vk\VulkanFrames.hpp" />
   </ItemGroup>
 </Project>
